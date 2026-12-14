@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.000
+A Python dictionary maps each key to a value. This profile has a name and an ID.
+
+00:00:07.000 --> 00:00:14.000
+Reading a missing city with square brackets raises a KeyError in this dictionary.
+
+00:00:14.000 --> 00:00:22.000
+The membership test returns false. City is optional, so we can supply a default value.
+
+00:00:22.000 --> 00:00:29.000
+Use dict.get() to avoid the KeyError. The fallback value is Unknown when city is missing.
+
+00:00:29.000 --> 00:00:36.000
+Now the key exists. Run the lookup again and the dictionary returns Jaipur instead of the default.

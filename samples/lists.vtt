@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.000
+List indexing starts at zero. The first score is twelve.
+
+00:00:07.000 --> 00:00:14.000
+Index three raises an IndexError because it falls outside this list of three scores.
+
+00:00:14.000 --> 00:00:21.000
+Subtract one from the list length to find the last valid index.
+
+00:00:21.000 --> 00:00:28.000
+Fix the IndexError by stopping the loop at the list length. Range excludes its upper bound.
+
+00:00:28.000 --> 00:00:35.000
+Use enumerate to get each index and its score together without tracking a separate counter.

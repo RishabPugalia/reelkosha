@@ -1,0 +1,17 @@
+[
+  {
+    "id": "pandas",
+    "title": "Cleaning column names in pandas",
+    "duration": 35
+  },
+  {
+    "id": "dictionary",
+    "title": "Safer dictionary lookups",
+    "duration": 36
+  },
+  {
+    "id": "lists",
+    "title": "List indexing and loop bounds",
+    "duration": 35
+  }
+]

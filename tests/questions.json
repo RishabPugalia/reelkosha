@@ -1,0 +1,15 @@
+[
+  ["KeyError", "pandas", 7, "error"],
+  ["key error", "pandas", 7, "error"],
+  ["Where does the instructor fix the KeyError caused by a trailing space?", "pandas", 21, "fix"],
+  ["Where is the error fixed and the cell rerun successfully?", "pandas", 21, "fix"],
+  ["Where was the cell rerun successfully?", "pandas", 28, "rerun"],
+  ["Where did the lookup succeed without a KeyError?", "pandas", 28, "rerun"],
+  ["Where does the missing city raise a KeyError?", "dictionary", 7, "error"],
+  ["How to avoid a KeyError using dict.get()?", "dictionary", 22, "fix"],
+  ["default fallback value", "dictionary", 22, "fix"],
+  ["Where is the IndexError fixed?", "lists", 21, "fix"],
+  ["last valid index", "lists", 14, "context"],
+  ["enumerate", "lists", 28, "context"],
+  ["TypeError", null, null, null]
+]

@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.000
+Load the sales CSV into a pandas DataFrame. It has three rows and two columns.
+
+00:00:07.000 --> 00:00:14.000
+Selecting month_name raises a KeyError. The header looks right, so why does the lookup fail?
+
+00:00:14.000 --> 00:00:21.000
+Look at the column names. A trailing space after month_name changes the exact spelling.
+
+00:00:21.000 --> 00:00:28.000
+Fix the KeyError by applying str.strip() to the column names. It removes the trailing space.
+
+00:00:28.000 --> 00:00:35.000
+Rerun the cell. The lookup succeeds and prints all three months without a KeyError.
