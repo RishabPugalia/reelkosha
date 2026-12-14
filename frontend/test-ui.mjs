@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { JSDOM, VirtualConsole } from 'jsdom'
 
 const documentText = fs.readFileSync(
-  process.argv[2] || '../ReelKosha-Demo.html',
+  process.argv[2] || new URL('../ReelKosha-Demo.html', import.meta.url),
   'utf8',
 )
 const errors = []
