@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { JSDOM, VirtualConsole } from 'jsdom'
 
 const documentText = fs.readFileSync(
-  process.argv[2] || new URL('../ReelKosha-Demo.html', import.meta.url),
+  process.argv[2] || new URL('../ReelKosha-V2-Demo.html', import.meta.url),
   'utf8',
 )
 const errors = []
@@ -48,6 +48,20 @@ const click = async (sel) => {
   await turn()
 }
 await turn()
+assert.match($('.question').textContent, /KeyError/)
+assert.equal($('video').currentTime, 21)
+assert.equal(all('.proof-row').length, 4)
+await click('.stamp')
+assert.equal($('video').currentTime, 14)
+await click('.sample-question')
+assert.equal($('video').currentTime, 28)
+assert.match($('.answer-body').textContent, /succeeds/)
+await click('.sample-question:nth-of-type(2)')
+assert.match($('.question').textContent, /Compare/)
+assert.match($('.answer-body').textContent, /dict.get/)
+await click('.proof-row:nth-of-type(2)')
+assert.equal($('video').currentTime, 22)
+await click('nav button:nth-child(2)')
 assert.equal(all('.hit').length, 5)
 assert.equal($('video').currentTime, 7)
 assert.equal($('video').src.slice(0, 22), 'data:video/mp4;base64,')
@@ -56,14 +70,14 @@ await click('.item:has(.fix) .hit')
 assert.equal($('video').currentTime, 21)
 assert.equal($('.now time').textContent, '00:21')
 await click('.player-title .icon')
-await click('nav button:nth-child(3)')
+await click('nav button:nth-child(4)')
 assert.equal(all('.item').length, 1)
 assert.equal($('video').currentTime, 21)
 await click('.bookmark')
 assert.ok($('.empty'))
-await click('nav button:nth-child(2)')
+await click('nav button:nth-child(3)')
 assert.equal(all('.video-item').length, 3)
-await click('nav button:first-child')
+await click('nav button:nth-child(2)')
 await click('.help')
 await click('dialog .starters button')
 assert.equal($('.chosen time').textContent, '00:21')

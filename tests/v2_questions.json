@@ -1,0 +1,13 @@
+[
+  ["How do I safely read an absent field from a mapping?", "dictionary", 22, "fix"],
+  ["Where does the instructor handle missing dictionary values?", "dictionary", 22, "fix"],
+  ["How do I iterate with positions and values together?", "lists", 28, "context"],
+  ["How can I access the final element?", "lists", 14, "context"],
+  ["What was done to clean up whitespace in the spreadsheet headers?", "pandas", 21, "fix"],
+  ["What happens if a dictionary key is missing?", "dictionary", 7, "error"],
+  ["Where is the extra whitespace removed?", "pandas", 21, "fix"],
+  ["What is the capital of France?", null, null, null],
+  ["How can I reset a password?", null, null, null],
+  ["How do you train a neural network?", null, null, null],
+  ["How can we fix a Kubernetes deployment?", null, null, null]
+]

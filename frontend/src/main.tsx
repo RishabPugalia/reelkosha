@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Search,
+  MessagesSquare,
   Library,
   Bookmark,
   CircleHelp,
@@ -36,8 +37,9 @@ import Player from './Player'
 import Upload, { Modal } from './Upload'
 import { demo, logo } from './demo'
 import './style.css'
+import { Ask } from './Ask'
 
-const pages = { Search, Library, Saved: Bookmark }
+const pages = { Ask: MessagesSquare, Search, Library, Saved: Bookmark }
 type Page = keyof typeof pages
 const roles = {
   error: ['Error', TriangleAlert],
@@ -73,7 +75,7 @@ function mark(text: string, query: string) {
 }
 
 function App() {
-  const [page, setPage] = useState<Page>(direct ? 'Library' : 'Search')
+  const [page, setPage] = useState<Page>(direct ? 'Library' : 'Ask')
   const [videos, setVideos] = useState<Video[]>([])
   const [features, setFeatures] = useState<Features>({
     speech: false,
@@ -179,7 +181,11 @@ function App() {
     }
     const controller = new AbortController()
     setLoading(true)
-    const arguments_ = new URLSearchParams({ q: query, video: filter })
+    const arguments_ = new URLSearchParams({
+      q: query,
+      video: filter,
+      mode: 'hybrid',
+    })
     api<{ results: Hit[]; has_more: boolean }>('/api/search?' + arguments_, {
       signal: controller.signal,
     })
@@ -340,7 +346,17 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        {isSearch ? (
+        {page === 'Ask' ? (
+          ready ? (
+            <Ask
+              videos={readyVideos}
+              features={features}
+              saved={saved}
+              toggle={toggle}
+              notice={notice}
+            />
+          ) : null
+        ) : isSearch ? (
           <form
             className="searchbar"
             onSubmit={(e) => {
@@ -420,7 +436,7 @@ function App() {
             <LoaderCircle className="spin" />
             Loading videos…
           </div>
-        ) : (
+        ) : page === 'Ask' ? null : (
           <div className={'workspace ' + (!current ? 'solo' : '')}>
             <section className="list">
               {isLibrary ? (
@@ -662,8 +678,9 @@ function App() {
         <Modal title="Quick guide" close={() => setDialog(null)}>
           <div className="guide">
             <p>
-              Search a term or ask where a fix happens. Press <kbd>/</kbd> to
-              focus search. Choose a result to play from its timestamp.
+              Use Ask for cited answers. Switch to Search to browse individual
+              matches. Press <kbd>/</kbd> to focus search. Choose a result to
+              play from its timestamp.
             </p>
             <p>
               Try one of these searches across the three sample Python lessons.

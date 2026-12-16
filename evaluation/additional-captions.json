@@ -1,0 +1,43 @@
+{
+  "description": "Synthetic caption-only check, written separately after the three-video development evaluation. No associated recordings.",
+  "lessons": {
+    "sql": [
+      "A join pairs rows from the orders and customers tables.",
+      "An inner join drops customers who have no associated order.",
+      "Use a left join to keep every customer, including those without orders.",
+      "Count the order identifier instead of counting all rows, so an absent order contributes zero."
+    ],
+    "git": [
+      "Save the current state in a commit before changing branches.",
+      "The build directory is already tracked, so adding a rule to gitignore alone has no effect.",
+      "Remove the build folder from the Git index with git rm --cached -r build. Its files stay on disk.",
+      "Check git status and commit the change to stop tracking the generated files."
+    ],
+    "forecast": [
+      "We want to forecast the next ninety days of sales.",
+      "A random split lets later observations leak into training examples.",
+      "Reserve the latest three months for validation and train only on earlier dates.",
+      "Compare the forecast and actual sales using mean absolute error."
+    ],
+    "api": [
+      "A client can resend an order when a request times out.",
+      "Repeating a payment request may accidentally charge a customer twice.",
+      "Assign the same idempotency key to every retry of the same purchase.",
+      "The server returns the previous result when it recognizes the key."
+    ]
+  },
+  "questions": [
+    ["Which join keeps buyers even if they bought nothing?", "sql", 20, "context"],
+    ["Why are customers disappearing after the inner join?", "sql", 10, "context"],
+    ["How do I count customers with no order as zero?", "sql", 30, "context"],
+    ["How can I make Git forget a folder but keep my local copy?", "git", 20, "context"],
+    ["Why doesn't gitignore affect a directory that was previously committed?", "git", 10, "context"],
+    ["How is future data prevented from getting into the training set?", "forecast", 20, "context"],
+    ["What metric is used to evaluate sales predictions?", "forecast", 30, "context"],
+    ["What is the danger of sending the same payment twice?", "api", 10, "context"],
+    ["What token needs to stay identical when a purchase is retried?", "api", 20, "context"],
+    ["Which GPU did they buy?", null, null, null],
+    ["What are the database credentials?", null, null, null],
+    ["Does the lecture discuss speech synthesis?", null, null, null]
+  ]
+}

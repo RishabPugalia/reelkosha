@@ -10,7 +10,7 @@ if not errorlevel 1 goto deps
 python -m venv .venv
 if errorlevel 1 goto failed
 :deps
-if exist ".venv\rk-installed" goto launch
+if exist ".venv\rk-v2-installed" goto launch
 echo Installing local dependencies including automatic speech recognition...
 ".venv\Scripts\python.exe" -m pip install -r requirements-speech.txt
 if not errorlevel 1 goto ready
@@ -19,8 +19,18 @@ echo Speech setup failed. Trying the base app with captions...
 if errorlevel 1 goto failed
 goto launch
 :ready
-echo ready >".venv\rk-installed"
+echo ready >".venv\rk-v2-installed"
 :launch
+if exist ".venv\rk-search-ready" goto run
+echo Preparing the embedding model and reranker...
+".venv\Scripts\python.exe" -m reelkosha.models
+if errorlevel 1 goto fallback
+echo ready >".venv\rk-search-ready"
+goto run
+:fallback
+echo Could not download search models. Starting keyword search for this session.
+set "REELKOSHA_SEARCH=keyword"
+:run
 ".venv\Scripts\python.exe" run.py
 if errorlevel 1 goto failed
 exit /b 0

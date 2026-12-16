@@ -1,0 +1,54 @@
+services:
+  database:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: rk
+      POSTGRES_PASSWORD: local-reelkosha
+      POSTGRES_DB: lectures
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U rk -d lectures"]
+      interval: 4s
+      timeout: 4s
+      retries: 30
+    volumes:
+      - postgres:/var/lib/postgresql/data
+  model:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  prepare:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://model:11434
+    command: ["pull","qwen2.5:3b"]
+    depends_on:
+      model:
+        condition: service_healthy
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8741:8741"
+    environment:
+      REELKOSHA_DATABASE_URL: postgresql://rk:local-reelkosha@database:5432/lectures
+      REELKOSHA_LLM: ollama
+      REELKOSHA_OLLAMA_URL: http://model:11434
+      REELKOSHA_CHAT_MODEL: qwen2.5:3b
+      REELKOSHA_SEARCH: hybrid
+    volumes:
+      - videos:/data
+      - models:/cache
+    depends_on:
+      database:
+        condition: service_healthy
+      prepare:
+        condition: service_completed_successfully
+volumes:
+  postgres:
+  models:
+  videos:
+  ollama:

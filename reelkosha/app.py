@@ -15,8 +15,12 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFi
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .chat import Ask, Conversations
+from .generate import provider
 from .media import features, index_upload, probe
-from .search import Index, captions
+from .retrieve import retrieve
+from .search import captions
+from .storage import open_index
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "samples"
@@ -31,7 +35,8 @@ def build(data_dir: Path | None = None):
     @asynccontextmanager
     async def lifespan(app):
         uploads.mkdir(parents=True, exist_ok=True)
-        store = app.state.index = Index(home / "search.sqlite")
+        store = app.state.index = open_index(home)
+        app.state.chat = Conversations(store)
         for item in json.loads((SAMPLES / "index.json").read_text()):
             key = item["id"]
             existing = store.video(key)
@@ -46,7 +51,7 @@ def build(data_dir: Path | None = None):
             app.state.pool = pool
             yield
 
-    app = FastAPI(title="ReelKosha", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="ReelKosha", version="0.2.0", lifespan=lifespan)
 
     @app.middleware("http")
     async def local_writes(request: Request, call_next):
@@ -66,16 +71,35 @@ def build(data_dir: Path | None = None):
 
     @app.get("/api/library")
     def library():
-        return {"videos": app.state.index.videos(), "features": features()}
+        return {
+            "videos": app.state.index.videos(),
+            "features": {
+                **features(),
+                "retrieval": "hybrid" if app.state.index.semantic else "keyword",
+                "database": app.state.index.backend,
+                "llm": provider(),
+            },
+        }
 
     @app.get("/api/search")
     def search(
+        mode: Literal["hybrid", "keyword"] = "keyword",
         q: str = Query(min_length=1, max_length=300),
         video: str = "",
         source: Literal["", "screen", "speech", "captions"] = "",
     ):
-        hits = app.state.index.search(q, video, source, 101)
+        hits = (
+            retrieve(app.state.index, q, video, source, 101)
+            if mode == "hybrid"
+            else app.state.index.search(q, video, source, 101)
+        )
         return {"results": hits[:100], "has_more": len(hits) > 100}
+
+    @app.post("/api/ask")
+    def ask(body: Ask):
+        if body.video:
+            lookup(body.video)
+        return app.state.chat.ask(body)
 
     @app.get("/api/videos/{key}/moments")
     def moments(key: str):
@@ -159,6 +183,7 @@ def build(data_dir: Path | None = None):
         for ext in (item["ext"], ".jpg"):
             (uploads / (key + ext)).unlink(missing_ok=True)
         app.state.index.execute("DELETE FROM videos WHERE id=?", (key,))
+        app.state.chat.forget(key)
         return {"removed": key}
 
     if STATIC.is_dir():

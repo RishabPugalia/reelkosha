@@ -1,0 +1,59 @@
+{
+  "development_videos": {
+    "keyword": {
+      "first_hit": 14,
+      "answerable": 19,
+      "MRR_at_5": 0.763,
+      "abstained_correctly": 5,
+      "unanswerable": 5,
+      "timed_hits_in_correct_video": 15,
+      "mean_timestamp_error_for_correct_video_s": 1.0,
+      "misses": [
+        "How do I safely read an absent field from a mapping?",
+        "Where does the instructor handle missing dictionary values?",
+        "How can I access the final element?",
+        "What was done to clean up whitespace in the spreadsheet headers?",
+        "Where is the extra whitespace removed?"
+      ]
+    },
+    "hybrid": {
+      "first_hit": 19,
+      "answerable": 19,
+      "MRR_at_5": 1.0,
+      "abstained_correctly": 5,
+      "unanswerable": 5,
+      "timed_hits_in_correct_video": 19,
+      "mean_timestamp_error_for_correct_video_s": 0.0,
+      "misses": []
+    }
+  },
+  "additional_captions": {
+    "keyword": {
+      "first_hit": 6,
+      "answerable": 9,
+      "MRR_at_5": 0.759,
+      "abstained_correctly": 3,
+      "unanswerable": 3,
+      "timed_hits_in_correct_video": 9,
+      "mean_timestamp_error_for_correct_video_s": 6.667,
+      "misses": [
+        "Which join keeps buyers even if they bought nothing?",
+        "How is future data prevented from getting into the training set?",
+        "What metric is used to evaluate sales predictions?"
+      ]
+    },
+    "hybrid": {
+      "first_hit": 7,
+      "answerable": 9,
+      "MRR_at_5": 0.889,
+      "abstained_correctly": 3,
+      "unanswerable": 3,
+      "timed_hits_in_correct_video": 9,
+      "mean_timestamp_error_for_correct_video_s": 4.444,
+      "misses": [
+        "How is future data prevented from getting into the training set?",
+        "What metric is used to evaluate sales predictions?"
+      ]
+    }
+  }
+}

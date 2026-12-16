@@ -39,6 +39,7 @@ def create(output):
             "media": media,
             "videos": [{k: v for k, v in row.items() if k != "created"} for row in index.videos()],
             "hits": hits,
+            "answers": json.loads((samples / "answers.json").read_text(encoding="utf8")),
             "noise": sorted(NOISE),
             "stages": {k: sorted(v) for k, v in ROLE_WORDS.items()},
         }
@@ -52,7 +53,7 @@ def create(output):
         f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'">
-    <title>ReelKosha · Sample library</title><style>{css}</style>
+    <title>ReelKosha V2 · Sample library</title><style>{css}</style>
     </head><body style="margin:0"><div id="root"></div><script>window.rkSample={body}</script>
     <script>{js}</script><!--{notices}--></body></html>""",
         encoding="utf8",
@@ -60,4 +61,4 @@ def create(output):
 
 
 if __name__ == "__main__":
-    create(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "ReelKosha-Demo.html")
+    create(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "ReelKosha-V2-Demo.html")

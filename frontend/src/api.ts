@@ -1,6 +1,13 @@
 import { demo, sampleData } from './demo'
 export type Source = 'screen' | 'speech' | 'captions'
-export type Features = { speech: boolean; ocr: boolean; model: string }
+export type Features = {
+  speech: boolean
+  ocr: boolean
+  model: string
+  retrieval?: string
+  llm?: string
+  database?: string
+}
 export type Video = {
   id: string
   title: string

@@ -195,6 +195,9 @@ def role(text: str) -> str:
         return "rerun"
     if items & ROLE_WORDS["fix"] or ("instead" in items and "use" in items):
         return "fix"
+    # The word "error" in a metric name need not indicate a runtime exception.
+    if re.search(r"\b(?:absolute|squared|percentage|standard) error\b", text, re.IGNORECASE):
+        items.discard("error")
     if any(w.endswith("error") or w in {"traceback", "exception"} for w in items):
         return "error"
     return "context"
@@ -214,6 +217,9 @@ def query_parts(query: str):
 
 
 class Index:
+    backend = "sqlite"
+    semantic = False
+
     def __init__(self, path: Path):
         self.path = path
         with closing(self.connect()) as db:
@@ -265,9 +271,11 @@ class Index:
     def complete(self, key: str, cues: list[Cue], note=""):
         if not cues:
             raise ValueError("No text was found. Try a caption file or another indexing method.")
+        cues = sorted(cues, key=lambda c: c.start)
+        windows = self.prepare_windows(cues)
         with closing(self.connect()) as db, db:
             db.execute("DELETE FROM moments WHERE video_id=?", (key,))
-            for cue in sorted(cues, key=lambda c: c.start):
+            for offset, cue in enumerate(cues):
                 stage = role(cue.text)
                 row = db.execute(
                     """INSERT INTO moments(video_id,start,end,text,source,stage)
@@ -278,7 +286,12 @@ class Index:
                     "INSERT INTO lookup(rowid,body) VALUES(?,?)",
                     (row.lastrowid, " ".join(words(cue.text)) + " rkstage" + stage),
                 )
+                if windows:
+                    self.insert_window(db, row.lastrowid, windows[offset])
             db.execute("UPDATE videos SET status='ready',note=? WHERE id=?", (note, key))
+
+    def prepare_windows(self, cues):
+        return []
 
     def videos(self):
         return self.rows("""SELECT v.*,count(m.id) AS count,group_concat(DISTINCT m.source) AS sources
@@ -292,12 +305,7 @@ class Index:
     def moments(self, key):
         return self.rows("SELECT * FROM moments WHERE video_id=? ORDER BY start,id", (key,))
 
-    def search(self, query: str, video="", source="", limit=100):
-        terms, stages = query_parts(query)
-        # Only normalized alphanumeric tokens enter the FTS expression.
-        targets = terms or {"rkstage" + s for s in stages}
-        if not targets:
-            return []
+    def candidates(self, targets, video, source):
         match = " OR ".join('"' + t + '"' for t in sorted(targets))
         params = [match]
         sql = """SELECT m.*,v.title,lookup.rank AS relevance FROM lookup
@@ -307,9 +315,17 @@ class Index:
             if value:
                 sql += " AND " + column + "=?"
                 params.append(value)
+        return self.rows(sql + " ORDER BY lookup.rank,m.id LIMIT 1500", params)
+
+    def search(self, query: str, video="", source="", limit=100):
+        terms, stages = query_parts(query)
+        # Only normalized alphanumeric tokens enter the FTS expression.
+        targets = terms or {"rkstage" + s for s in stages}
+        if not targets:
+            return []
         # Use lexical evidence first. Only extend a hit to a nearby follow-up
         # when the question explicitly asks about the fix or rerun.
-        rows = self.rows(sql + " ORDER BY lookup.rank,m.id LIMIT 1500", params)
+        rows = self.candidates(targets, video, source)
         errors = {w for w in terms if w.endswith("error") and w != "error"}
         hits = {}
         anchors = []
@@ -332,7 +348,7 @@ class Index:
         if anchors and ("fix" in stages or "rerun" in stages):
             for anchor, overlap in anchors:
                 nearby = self.rows(
-                    """SELECT m.*,v.title FROM moments m JOIN videos v ON v.id=m.video_id
+                    """SELECT m.id,m.start,m."end",m.text,m.stage,m.source,m.video_id,v.title FROM moments m JOIN videos v ON v.id=m.video_id
                     WHERE video_id=? AND source=? AND start>? AND start<=? ORDER BY start LIMIT 3""",
                     (
                         anchor["video_id"],

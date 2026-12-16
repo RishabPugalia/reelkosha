@@ -7,4 +7,5 @@ __pycache__/
 node_modules/
 .env
 *.log
-ReelKosha-Demo.html
+*.gguf
+ReelKosha-V2-Demo.html

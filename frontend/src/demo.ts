@@ -1,3 +1,4 @@
+import type { Turn } from './Ask'
 // The standalone preview contains just the three index snapshots and their media.
 // The full app always searches the server-side SQLite index.
 import type { Hit, Video } from './api'
@@ -5,6 +6,7 @@ type DemoData = {
   media: Record<string, string>
   videos: Video[]
   hits: Hit[]
+  answers: Turn[]
   noise: string[]
   stages: Record<string, string[]>
 }

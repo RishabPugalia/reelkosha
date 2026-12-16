@@ -1,0 +1,266 @@
+[
+  {
+    "question": "What caused the KeyError in pandas, and how was it fixed?",
+    "mode": "gguf",
+    "claims": [
+      {
+        "text": "A trailing space after month_name caused the KeyError in pandas.",
+        "sources": [
+          3,
+          2
+        ]
+      },
+      {
+        "text": "Fix the KeyError by applying str.strip() to the column names. It removes the trailing space.",
+        "sources": [
+          1
+        ]
+      }
+    ],
+    "notice": "",
+    "followup": false,
+    "sources": [
+      {
+        "id": 4,
+        "video_id": "pandas",
+        "start": 21.0,
+        "end": 28.0,
+        "text": "Fix the KeyError by applying str.strip() to the column names. It removes the trailing space.",
+        "source": "captions",
+        "stage": "fix",
+        "title": "Cleaning column names in pandas"
+      },
+      {
+        "id": 2,
+        "video_id": "pandas",
+        "start": 7.0,
+        "end": 14.0,
+        "text": "Selecting month_name raises a KeyError. The header looks right, so why does the lookup fail?",
+        "source": "captions",
+        "stage": "error",
+        "title": "Cleaning column names in pandas"
+      },
+      {
+        "id": 3,
+        "video_id": "pandas",
+        "start": 14.0,
+        "end": 21.0,
+        "text": "Look at the column names. A trailing space after month_name changes the exact spelling.",
+        "source": "captions",
+        "stage": "context",
+        "title": "Cleaning column names in pandas"
+      },
+      {
+        "id": 5,
+        "video_id": "pandas",
+        "start": 28.0,
+        "end": 35.0,
+        "text": "Rerun the cell. The lookup succeeds and prints all three months without a KeyError.",
+        "source": "captions",
+        "stage": "rerun",
+        "title": "Cleaning column names in pandas"
+      }
+    ],
+    "retrieval": "hybrid"
+  },
+  {
+    "question": "Did the fix work when they ran it again?",
+    "mode": "extractive",
+    "claims": [
+      {
+        "text": "Rerun the cell. The lookup succeeds and prints all three months without a KeyError.",
+        "sources": [
+          1
+        ]
+      }
+    ],
+    "notice": "The model was unavailable or its citations failed validation. Showing source excerpts.",
+    "followup": true,
+    "sources": [
+      {
+        "id": 5,
+        "video_id": "pandas",
+        "start": 28.0,
+        "end": 35.0,
+        "text": "Rerun the cell. The lookup succeeds and prints all three months without a KeyError.",
+        "source": "captions",
+        "stage": "rerun",
+        "title": "Cleaning column names in pandas"
+      }
+    ],
+    "retrieval": "hybrid"
+  },
+  {
+    "question": "Compare the KeyError fixes in both videos.",
+    "mode": "gguf",
+    "claims": [
+      {
+        "text": "Fix the KeyError by applying str.strip() to the column names.",
+        "sources": [
+          1
+        ]
+      },
+      {
+        "text": "Use dict.get() to avoid the KeyError. The fallback value is Unknown when city is missing.",
+        "sources": [
+          2
+        ]
+      }
+    ],
+    "notice": "",
+    "followup": false,
+    "sources": [
+      {
+        "id": 4,
+        "video_id": "pandas",
+        "start": 21.0,
+        "end": 28.0,
+        "text": "Fix the KeyError by applying str.strip() to the column names. It removes the trailing space.",
+        "source": "captions",
+        "stage": "fix",
+        "title": "Cleaning column names in pandas"
+      },
+      {
+        "id": 9,
+        "video_id": "dictionary",
+        "start": 22.0,
+        "end": 29.0,
+        "text": "Use dict.get() to avoid the KeyError. The fallback value is Unknown when city is missing.",
+        "source": "captions",
+        "stage": "fix",
+        "title": "Safer dictionary lookups"
+      },
+      {
+        "id": 2,
+        "video_id": "pandas",
+        "start": 7.0,
+        "end": 14.0,
+        "text": "Selecting month_name raises a KeyError. The header looks right, so why does the lookup fail?",
+        "source": "captions",
+        "stage": "error",
+        "title": "Cleaning column names in pandas"
+      },
+      {
+        "id": 3,
+        "video_id": "pandas",
+        "start": 14.0,
+        "end": 21.0,
+        "text": "Look at the column names. A trailing space after month_name changes the exact spelling.",
+        "source": "captions",
+        "stage": "context",
+        "title": "Cleaning column names in pandas"
+      },
+      {
+        "id": 7,
+        "video_id": "dictionary",
+        "start": 7.0,
+        "end": 14.0,
+        "text": "Reading a missing city with square brackets raises a KeyError in this dictionary.",
+        "source": "captions",
+        "stage": "error",
+        "title": "Safer dictionary lookups"
+      },
+      {
+        "id": 8,
+        "video_id": "dictionary",
+        "start": 14.0,
+        "end": 22.0,
+        "text": "The membership test returns false. City is optional, so we can supply a default value.",
+        "source": "captions",
+        "stage": "context",
+        "title": "Safer dictionary lookups"
+      }
+    ],
+    "retrieval": "hybrid"
+  },
+  {
+    "question": "How do I safely read an absent field from a mapping?",
+    "mode": "gguf",
+    "claims": [
+      {
+        "text": "Use dict.get() to safely read an absent field from a mapping.",
+        "sources": [
+          1
+        ]
+      }
+    ],
+    "notice": "",
+    "followup": false,
+    "sources": [
+      {
+        "id": 9,
+        "video_id": "dictionary",
+        "start": 22.0,
+        "end": 29.0,
+        "text": "Use dict.get() to avoid the KeyError. The fallback value is Unknown when city is missing.",
+        "source": "captions",
+        "stage": "fix",
+        "title": "Safer dictionary lookups"
+      }
+    ],
+    "retrieval": "hybrid"
+  },
+  {
+    "question": "What was done to clean up whitespace in the spreadsheet headers?",
+    "mode": "gguf",
+    "claims": [
+      {
+        "text": "Whitespace was cleaned up by applying str.strip() to the column names.",
+        "sources": [
+          1
+        ]
+      }
+    ],
+    "notice": "",
+    "followup": false,
+    "sources": [
+      {
+        "id": 4,
+        "video_id": "pandas",
+        "start": 21.0,
+        "end": 28.0,
+        "text": "Fix the KeyError by applying str.strip() to the column names. It removes the trailing space.",
+        "source": "captions",
+        "stage": "fix",
+        "title": "Cleaning column names in pandas"
+      }
+    ],
+    "retrieval": "hybrid"
+  },
+  {
+    "question": "How can I keep track of both positions and values while iterating?",
+    "mode": "gguf",
+    "claims": [
+      {
+        "text": "Use enumerate to get each index and its score together without tracking a separate counter.",
+        "sources": [
+          1
+        ]
+      }
+    ],
+    "notice": "",
+    "followup": false,
+    "sources": [
+      {
+        "id": 15,
+        "video_id": "lists",
+        "start": 28.0,
+        "end": 35.0,
+        "text": "Use enumerate to get each index and its score together without tracking a separate counter.",
+        "source": "captions",
+        "stage": "context",
+        "title": "List indexing and loop bounds"
+      }
+    ],
+    "retrieval": "hybrid"
+  },
+  {
+    "question": "How do I train a neural network?",
+    "mode": "abstain",
+    "claims": [],
+    "notice": "I couldn’t find enough evidence in these videos. Try a more specific term or change the video filter.",
+    "followup": false,
+    "sources": [],
+    "retrieval": "hybrid"
+  }
+]

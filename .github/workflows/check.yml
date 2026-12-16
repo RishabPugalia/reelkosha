@@ -21,3 +21,4 @@ jobs:
       - run: python -m pytest -q
       - run: python tools/create_demo.py
       - run: node frontend/test-ui.mjs
+      - run: node frontend/test-live.mjs
