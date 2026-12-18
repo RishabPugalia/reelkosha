@@ -12,12 +12,14 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+
+from . import clip, scenes, vision
 
 from .chat import Ask, Conversations
 from .generate import provider
-from .media import features, index_upload, probe
+from .media import features, index_upload, probe, reindex_visual
 from .retrieve import retrieve
 from .search import captions
 from .storage import open_index
@@ -37,21 +39,37 @@ def build(data_dir: Path | None = None):
         uploads.mkdir(parents=True, exist_ok=True)
         store = app.state.index = open_index(home)
         app.state.chat = Conversations(store)
+        scenes.setup(store)
         for item in json.loads((SAMPLES / "index.json").read_text()):
             key = item["id"]
             existing = store.video(key)
             if not existing:
                 store.create(key, item["title"], item["duration"], sample=True)
-            if not existing or existing["status"] != "ready":
+            if not store.rows("SELECT 1 FROM scenes WHERE video_id=? LIMIT 1", (key,)):
+                scenes.commit(store, key, scenes.sample_frames(key))
+            if item.get("silent"):
+                store.state(key, "ready")
+            elif not existing or existing["status"] != "ready":
                 store.complete(
                     key,
                     captions((SAMPLES / f"{key}.vtt").read_bytes(), item["duration"]),
                 )
         with ThreadPoolExecutor(max_workers=1, thread_name_prefix="reelkosha") as pool:
             app.state.pool = pool
+            app.state.visual_jobs = {}
+            # Upgrade old uploads lazily. Frame rows are committed together.
+            for row in store.videos():
+                if row["sample"] or row["status"] != "ready":
+                    continue
+                key = row["id"]
+                old = store.rows("SELECT encoder FROM scenes WHERE video_id=? LIMIT 1", (key,))
+                if not old or (clip.available() and old[0]["encoder"] != clip.VERSION):
+                    app.state.visual_jobs[key] = pool.submit(
+                        reindex_visual, store, key, uploads / (key + row["ext"]), row["duration"]
+                    )
             yield
 
-    app = FastAPI(title="ReelKosha", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="ReelKosha", version="0.3.0", lifespan=lifespan)
 
     @app.middleware("http")
     async def local_writes(request: Request, call_next):
@@ -71,15 +89,59 @@ def build(data_dir: Path | None = None):
 
     @app.get("/api/library")
     def library():
+        videos = app.state.index.videos()
+        counts = {
+            r["video_id"]: r["n"]
+            for r in app.state.index.rows(
+                "SELECT video_id,count(*) AS n FROM scenes GROUP BY video_id"
+            )
+        }
+        for v in videos:
+            v["frames"] = counts.get(v["id"], 0)
+            job = app.state.visual_jobs.get(v["id"])
+            if job and not job.done():
+                v["indexing_frames"] = True
+                v["note"] = "Adding visual scenes. You can still search the transcript."
         return {
-            "videos": app.state.index.videos(),
+            "videos": videos,
             "features": {
                 **features(),
+                "clip": clip.available(),
+                "vision": vision.model(),
                 "retrieval": "hybrid" if app.state.index.semantic else "keyword",
                 "database": app.state.index.backend,
                 "llm": provider(),
             },
         }
+
+    @app.get("/api/scenes")
+    def visual_search(
+        q: str = Query("", max_length=300),
+        video: str = Query("", max_length=64),
+        offset: int = Query(0, ge=0),
+        limit: int = Query(80, ge=1, le=480),
+    ):
+        if video:
+            lookup(video)
+        return scenes.ranked(app.state.index, q, video, offset, limit)
+
+    @app.get("/api/videos/{key}/frames/{n}")
+    def screenshot(key: str, n: int):
+        item = lookup(key)
+        data = scenes.picture(app.state.index, key, n) if item["status"] == "ready" else None
+        if not data:
+            raise HTTPException(404, "Frame not found.")
+        return Response(
+            content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=120"}
+        )
+
+    @app.post("/api/inspect")
+    def inspect(body: vision.Inspect):
+        lookup(body.video)
+        try:
+            return vision.inspect(app.state.index, body)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get("/api/search")
     def search(
@@ -93,13 +155,18 @@ def build(data_dir: Path | None = None):
             if mode == "hybrid"
             else app.state.index.search(q, video, source, 101)
         )
+        scenes.attach(app.state.index, hits[:100])
         return {"results": hits[:100], "has_more": len(hits) > 100}
 
     @app.post("/api/ask")
     def ask(body: Ask):
         if body.video:
             lookup(body.video)
-        return app.state.chat.ask(body)
+        if body.visual or (body.visual is None and vision.visual_query(body.question)):
+            return vision.answer(app.state.index, body.question, body.video, "")
+        response = app.state.chat.ask(body)
+        scenes.attach(app.state.index, response["sources"])
+        return response
 
     @app.get("/api/videos/{key}/moments")
     def moments(key: str):
@@ -128,7 +195,7 @@ def build(data_dir: Path | None = None):
         video: Annotated[UploadFile, File()],
         subtitle: Annotated[UploadFile | None, File()] = None,
         title: str = Form("", max_length=140),
-        method: Literal["speech", "captions", "screen"] = Form("speech"),
+        method: Literal["speech", "captions", "screen", "visual"] = Form("speech"),
         screen: bool = Form(False),
     ):
         cap = features()
@@ -153,7 +220,7 @@ def build(data_dir: Path | None = None):
                 shutil.copyfileobj(video.file, out, length=1024**2)
             duration, audio = probe(target, poster)
             if method == "speech" and not audio:
-                raise ValueError("There is no audio track. Use captions or screen text.")
+                raise ValueError("There is no audio track. Use visual scenes or captions.")
             data = subtitle.file.read() if method == "captions" else None
             if data is not None:
                 captions(data, duration)
@@ -172,6 +239,7 @@ def build(data_dir: Path | None = None):
             duration,
             data,
             "only" if method == "screen" else screen,
+            method == "visual",
         )
         return {"id": key}
 

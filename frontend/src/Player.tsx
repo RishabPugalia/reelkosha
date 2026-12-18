@@ -12,10 +12,23 @@ import {
   Text,
   Check,
   Monitor,
+  Clapperboard,
 } from 'lucide-react'
-import { api, Cue, clock, Hit, media, Selection, Video } from './api'
+import {
+  api,
+  Cue,
+  clock,
+  Hit,
+  media,
+  Selection,
+  Video,
+  Scene,
+  frameURL,
+} from './api'
 
 type Props = {
+  compact?: boolean
+  onClock?: (t: number) => void
   video: Video
   selection: Selection
   saved: Hit[]
@@ -24,6 +37,8 @@ type Props = {
 }
 
 export default function Player({
+  compact,
+  onClock,
   video,
   selection,
   saved,
@@ -34,6 +49,7 @@ export default function Player({
   const viewport = useRef<HTMLDivElement>(null)
   const transcript = useRef<HTMLDivElement>(null)
   const [lines, setLines] = useState<Cue[]>([])
+  const [chapters, setChapters] = useState<Scene[]>([])
   const [time, setTime] = useState(selection.time)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -41,12 +57,15 @@ export default function Player({
   const [speed, setSpeed] = useState(1)
   const [full, setFull] = useState(false)
   const [error, setError] = useState('')
-  const [source, setSource] = useState<'screen' | 'transcript'>('transcript')
+  const [source, setSource] = useState<'screen' | 'transcript' | 'visual'>(
+    'transcript',
+  )
   const [copied, setCopied] = useState(false)
   const duration = video.duration
   const screen = lines.filter((l) => l.source === 'screen')
   const spoken = lines.filter((l) => l.source !== 'screen')
-  const visible = source === 'screen' ? screen : spoken
+  const visible: Cue[] =
+    source === 'visual' ? chapters : source === 'screen' ? screen : spoken
   const live = visible.findLast(
     (l) => l.start <= time + 0.025 && l.end > time + 0.025,
   )
@@ -58,6 +77,7 @@ export default function Player({
     t = Math.max(0, Math.min(duration, t))
     el.currentTime = t
     setTime(t)
+    onClock?.(t)
     if (play)
       el.play().catch(() => {
         if (el.error)
@@ -77,11 +97,21 @@ export default function Player({
   }
   useEffect(() => {
     const abort = new AbortController()
-    api<Cue[]>(media(video.id, 'moments'), { signal: abort.signal })
-      .then(setLines)
-      .catch((e) => {
-        if (!abort.signal.aborted) notice(e.message)
-      })
+    if (!compact)
+      api<{ results: Scene[] }>(
+        '/api/scenes?limit=480&video=' + encodeURIComponent(video.id),
+        { signal: abort.signal },
+      )
+        .then((d) => setChapters(d.results))
+        .catch((e) => {
+          if (!abort.signal.aborted) notice(e.message)
+        })
+    if (!compact)
+      api<Cue[]>(media(video.id, 'moments'), { signal: abort.signal })
+        .then(setLines)
+        .catch((e) => {
+          if (!abort.signal.aborted) notice(e.message)
+        })
     const onFull = () => setFull(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', onFull)
     return () => {
@@ -90,12 +120,17 @@ export default function Player({
     }
   }, [video.id])
   useEffect(() => {
+    if (compact) return
+    if ((selection.cue ?? 0) < 0 || (!lines.length && chapters.length)) {
+      setSource('visual')
+      return
+    }
     if (!lines.length) return
     const cue = lines.find((l) => l.id === selection.cue)
     setSource(
       cue?.source === 'screen' || !spoken.length ? 'screen' : 'transcript',
     )
-  }, [selection, lines])
+  }, [selection, lines, chapters])
   useEffect(() => {
     const el = ref.current!
     const ready = () => jump(selection.time, selection.play)
@@ -159,7 +194,10 @@ export default function Player({
           preload="auto"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+          onTimeUpdate={(e) => {
+            setTime(e.currentTarget.currentTime)
+            onClock?.(e.currentTarget.currentTime)
+          }}
           onError={() =>
             setError(
               'Cannot play this file in this browser. Try an H.264 MP4 in Chrome or Edge.',
@@ -221,66 +259,87 @@ export default function Player({
           </div>
         </div>
       </div>
-      <div className="player-title">
-        <h2>{video.title}</h2>
-        {!demo && (
-          <button
-            className="icon"
-            onClick={copyLink}
-            title="Copy link to this time"
-          >
-            {copied ? <Check /> : <Link2 />}
-          </button>
-        )}
-        <button
-          className={'icon ' + (pinned ? 'pinned' : '')}
-          disabled={!live}
-          onClick={() => live && toggle({ ...live, title: video.title })}
-          title={pinned ? 'Remove saved moment' : 'Save current moment'}
-        >
-          <Bookmark fill={pinned ? 'currentColor' : 'none'} />
-        </button>
-      </div>
-      <div className="trans-head">
-        {!!spoken.length && (
-          <button
-            className={source === 'transcript' ? 'selected' : ''}
-            onClick={() => setSource('transcript')}
-          >
-            <Text />
-            Transcript
-          </button>
-        )}
-        {!!screen.length && (
-          <button
-            className={source === 'screen' ? 'selected' : ''}
-            onClick={() => setSource('screen')}
-          >
-            <Monitor />
-            Screen text
-          </button>
-        )}
-        <button
-          className="follow"
-          role="switch"
-          aria-checked={follow}
-          onClick={() => setFollow(!follow)}
-        >
-          Auto-scroll <span />
-        </button>
-      </div>
-      <div ref={transcript} className="transcript">
-        {visible.map((l) => (
-          <button
-            key={l.id}
-            className={l.id === live?.id ? 'now' : ''}
-            onClick={() => jump(l.start, true)}
-          >
-            <time>{clock(l.start)}</time>
-            <span>{l.text}</span>
-          </button>
-        ))}
-      </div>
+      {!compact && (
+        <>
+          <div className="player-title">
+            <h2>{video.title}</h2>
+            {!demo && (
+              <button
+                className="icon"
+                onClick={copyLink}
+                title="Copy link to this time"
+              >
+                {copied ? <Check /> : <Link2 />}
+              </button>
+            )}
+            <button
+              className={'icon ' + (pinned ? 'pinned' : '')}
+              disabled={!live}
+              onClick={() => live && toggle({ ...live, title: video.title })}
+              title={pinned ? 'Remove saved moment' : 'Save current moment'}
+            >
+              <Bookmark fill={pinned ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+          <div className="trans-head">
+            {!!spoken.length && (
+              <button
+                className={source === 'transcript' ? 'selected' : ''}
+                onClick={() => setSource('transcript')}
+              >
+                <Text />
+                Transcript
+              </button>
+            )}
+            {!!screen.length && (
+              <button
+                className={source === 'screen' ? 'selected' : ''}
+                onClick={() => setSource('screen')}
+              >
+                <Monitor />
+                Screen text
+              </button>
+            )}
+            {chapters.length > 0 && (
+              <button
+                className={source === 'visual' ? 'selected' : ''}
+                onClick={() => setSource('visual')}
+              >
+                <Clapperboard />
+                Scenes
+              </button>
+            )}
+            <button
+              className="follow"
+              role="switch"
+              aria-checked={follow}
+              onClick={() => setFollow(!follow)}
+            >
+              Auto-scroll <span />
+            </button>
+          </div>
+          <div ref={transcript} className="transcript">
+            {visible.map((l) => (
+              <button
+                key={l.id}
+                className={l.id === live?.id ? 'now' : ''}
+                onClick={() => jump(l.start, true)}
+              >
+                <time>{clock(l.start)}</time>
+                {source === 'visual' && l.frame !== undefined && (
+                  <img
+                    className="proof-img"
+                    alt=""
+                    src={frameURL(l.video_id, l.frame)}
+                    loading="lazy"
+                  />
+                )}
+                <span>{l.text}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   )
 }

@@ -1,11 +1,13 @@
 import type { Turn } from './Ask'
-// The standalone preview contains just the three index snapshots and their media.
+// The standalone preview contains just the four sample indexes and their media.
 // The full app always searches the server-side SQLite index.
-import type { Hit, Video } from './api'
+import type { Hit, Video, Scene } from './api'
 type DemoData = {
   media: Record<string, string>
   videos: Video[]
   hits: Hit[]
+  scenes: Scene[]
+  aliases: Record<string, string>
   answers: Turn[]
   noise: string[]
   stages: Record<string, string[]>
@@ -23,13 +25,44 @@ export function sampleData(path: string) {
   const url = new URL(path, 'http://localhost')
   if (url.pathname === '/api/library')
     return {
-      videos: demo.videos,
+      videos: demo.videos.map((v) => ({
+        ...v,
+        frames: demo.scenes.filter((s) => s.video_id === v.id).length,
+      })),
       features: { speech: false, ocr: false, model: '' },
     }
   if (path.endsWith('/moments'))
     return demo.hits.filter((h) => h.video_id === path.split('/')[3])
   const q = url.searchParams.get('q') || ''
   const vid = url.searchParams.get('video')
+  if (url.pathname === '/api/scenes') {
+    const tokens = (s: string) =>
+      new Set(
+        words(s)
+          .filter((x) => !demo.noise.includes(x))
+          .map((x) => demo.aliases[x] || x),
+      )
+    const terms = [...tokens(q)]
+    const matches = (s: string) => {
+      const t = tokens(s)
+      return terms.filter((x) => t.has(x)).length
+    }
+    const rows = demo.scenes
+      .filter((s) => !vid || vid === s.video_id)
+      .map((s) => ({
+        s,
+        rank: matches(s.label) * 3 + matches(s.ocr) * 2 + matches(s.context),
+      }))
+      .filter((x) => !q || x.rank)
+      .sort((a, b) => b.rank - a.rank)
+    const offset = Number(url.searchParams.get('offset') || 0)
+    const limit = Number(url.searchParams.get('limit') || 80)
+    return {
+      results: rows.slice(offset, offset + limit).map((x) => x.s),
+      total: rows.length,
+      has_more: offset + limit < rows.length,
+    }
+  }
   const all = Array.from(new Set(words(q)))
   const roles = Object.keys(demo.stages).filter((s) =>
     demo.stages[s].some((w) => all.includes(w)),

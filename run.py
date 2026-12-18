@@ -33,4 +33,9 @@ if __name__ == "__main__":
                     time.sleep(0.4)
 
         threading.Thread(target=open_when_ready, daemon=True).start()
-    uvicorn.run("reelkosha.app:app", host="127.0.0.1", port=port)
+    uvicorn.run(
+        "reelkosha.app:app",
+        host="127.0.0.1",
+        port=port,
+        timeout_graceful_shutdown=10,
+    )

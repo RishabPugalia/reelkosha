@@ -69,6 +69,9 @@ try {
       w.HTMLElement.prototype.scrollTo = () => {}
       w.HTMLElement.prototype.scrollIntoView = () => {}
       w.scrollTo = () => {}
+      w.HTMLDialogElement.prototype.showModal = function () {
+        this.open = true
+      }
       w.HTMLMediaElement.prototype.play = async function () {
         this.dispatchEvent(new w.Event('play'))
       }
@@ -83,6 +86,17 @@ try {
   const w = dom.window
   w.eval(js)
   const $ = (sel) => w.document.querySelector(sel)
+  await until(() => $('.scene-row'))
+  assert.equal(w.document.querySelectorAll('.scene-row').length, 20)
+  $('.scene-tries button').click()
+  await until(() => $('video').currentTime === 6)
+  assert.match($('.scene-info h2').textContent, /Confusion matrix/)
+  await until(() => !$('.scene-actions .secondary').disabled)
+  $('.scene-actions .secondary').click()
+  await until(() => $('.snapshot-grid.pair img'))
+  assert.match($('.snapshot-grid.pair img').src, /charts\/frames\/0/)
+  $('dialog button').click()
+  $('nav button:nth-child(2)').click()
   await until(() => $('.start>button'))
   $('.start>button').click()
   await until(() => $('.answer-body'))

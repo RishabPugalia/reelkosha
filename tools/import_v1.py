@@ -1,4 +1,4 @@
-"""Copy a stopped V1 data directory to a new V2 store. Never update the source."""
+"""Copy a stopped V1 or V2 data directory to a new V3 store. Never update the source."""
 
 import argparse
 import os
@@ -21,7 +21,7 @@ def migrate(source: Path, target: Path, dsn=None):
     target = target.resolve()
     db = source / "search.sqlite"
     if not db.is_file():
-        raise ValueError("Select a V1 data directory containing search.sqlite.")
+        raise ValueError("Select a V1 or V2 data directory containing search.sqlite.")
     if target == source or source in target.parents or target in source.parents or target.exists():
         raise ValueError("Choose a new, separate destination that does not exist.")
     target.parent.mkdir(exist_ok=True, parents=True)

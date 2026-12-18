@@ -38,6 +38,7 @@ class Network:
         self.tokenizer = Tokenizer.from_file(fetch(repo, "tokenizer.json"))
         self.tokenizer.enable_padding()
         self.tokenizer.enable_truncation(max_length=256)
+        ort.disable_telemetry_events()
         opt = ort.SessionOptions()
         opt.intra_op_num_threads = min(os.cpu_count() or 1, 4)
         opt.inter_op_num_threads = 1

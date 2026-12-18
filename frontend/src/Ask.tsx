@@ -11,7 +11,7 @@ import {
   CornerDownRight,
   ChevronRight,
 } from 'lucide-react'
-import { api, clock, Features, Hit, Video, Selection } from './api'
+import { api, clock, Features, Hit, Video, Selection, thumbnail } from './api'
 import Player from './Player'
 import { demo, logo } from './demo'
 import './ask.css'
@@ -20,14 +20,15 @@ export type Turn = {
   question: string
   session?: string
   claims: { text: string; sources: number[] }[]
-  mode: 'extractive' | 'abstain' | 'ollama' | 'gguf'
+  mode: 'frames' | 'vision' | 'extractive' | 'abstain' | 'ollama' | 'gguf'
   notice: string
   sources: Hit[]
   followup: boolean
-  retrieval: 'hybrid' | 'keyword'
+  retrieval: 'visual' | 'hybrid' | 'keyword'
 }
 const suggestions = [
   'What caused the KeyError in pandas, and how was it fixed?',
+  'Where is the confusion matrix displayed?',
   'Compare the KeyError fixes in both videos.',
   'How do I safely read an absent field from a mapping?',
   'How can I keep track of positions and values while iterating?',
@@ -52,6 +53,7 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
   )
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [route, setRoute] = useState('auto')
   const [scope, setScope] = useState('')
   const [error, setError] = useState('')
   const [pick, setPick] = useState<Selection | null>(null)
@@ -111,6 +113,7 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
           body: JSON.stringify({
             question: question.trim(),
             video: scope,
+            visual: route === 'auto' ? undefined : route === 'visual',
             session: last?.session || '',
           }),
         }))
@@ -143,7 +146,7 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
   }
   const citation = (h: Hit) => (
     <button
-      key={h.id}
+      key={h.video_id + ':' + h.id}
       className={
         'stamp ' +
         (target?.id === h.video_id && target.cue === h.id ? 'selected' : '')
@@ -157,15 +160,21 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
     </button>
   )
   const mode =
-    last?.mode === 'extractive'
-      ? 'Source excerpts'
-      : last?.mode === 'abstain'
-        ? 'Insufficient evidence'
-        : demo
-          ? 'Recorded Qwen answer'
-          : last?.mode === 'gguf'
-            ? 'Local Qwen answer'
-            : 'Ollama answer'
+    last?.mode === 'vision'
+      ? demo
+        ? 'Recorded vision answer'
+        : 'Vision answer'
+      : last?.mode === 'frames'
+        ? 'Visual matches'
+        : last?.mode === 'extractive'
+          ? 'Source excerpts'
+          : last?.mode === 'abstain'
+            ? 'Insufficient evidence'
+            : demo
+              ? 'Recorded Qwen answer'
+              : last?.mode === 'gguf'
+                ? 'Local Qwen answer'
+                : 'Ollama answer'
   const examples = demo?.answers.filter(
     (r) =>
       r.question !== last?.question &&
@@ -183,7 +192,7 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
           <span className="status-line">
             <i />
             {demo
-              ? 'Recorded examples · 3 sample videos'
+              ? 'Recorded examples · 4 sample videos'
               : (features.retrieval === 'hybrid'
                   ? 'Hybrid search'
                   : 'Keyword search') +
@@ -288,7 +297,7 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
                   </div>
                   {last.sources.map((h) => (
                     <button
-                      key={h.id}
+                      key={h.video_id + ':' + h.id}
                       onClick={() => jump(h)}
                       title={h.text}
                       className={
@@ -298,17 +307,25 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
                           : '')
                       }
                     >
-                      <i
-                        style={{
-                          background:
-                            colors[
-                              Math.max(
-                                0,
-                                videos.findIndex((v) => v.id === h.video_id),
-                              ) % 3
-                            ],
-                        }}
-                      />
+                      {h.frame !== undefined ? (
+                        <img
+                          className="proof-img"
+                          src={thumbnail(h)}
+                          alt={'Frame at ' + clock(h.frame_time ?? h.start)}
+                        />
+                      ) : (
+                        <i
+                          style={{
+                            background:
+                              colors[
+                                Math.max(
+                                  0,
+                                  videos.findIndex((v) => v.id === h.video_id),
+                                ) % 3
+                              ],
+                          }}
+                        />
+                      )}
                       <span>
                         <b>{h.title}</b>
                         <em>{h.text}</em>
@@ -349,7 +366,7 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
                 </button>
               ))}
               <small>
-                These answers were recorded with V2. Use Search for your own
+                These answers are recorded examples. Use Search for your own
                 keywords or run the full app to ask new questions.
               </small>
             </div>
@@ -357,13 +374,15 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
             <div className="ask-input">
               {last && (
                 <div className="suggestion-list">
-                  {(last.mode === 'abstain'
-                    ? suggestions.slice(0, 2)
-                    : [
-                        'Why did it happen?',
-                        'How did they fix it?',
-                        'Did it work?',
-                      ]
+                  {(last.retrieval === 'visual'
+                    ? ['Show the line chart', 'Where is the network diagram?']
+                    : last.mode === 'abstain'
+                      ? suggestions.slice(0, 2)
+                      : [
+                          'Why did it happen?',
+                          'How did they fix it?',
+                          'Did it work?',
+                        ]
                   )
                     .filter((q) => q !== last.question)
                     .map((q) => (
@@ -373,6 +392,20 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
                     ))}
                 </div>
               )}
+              <div className="evidence-choice">
+                <label>
+                  Search in{' '}
+                  <select
+                    aria-label="Question evidence"
+                    value={route}
+                    onChange={(e) => setRoute(e.target.value)}
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="visual">Visual scenes</option>
+                    <option value="text">Transcript and OCR</option>
+                  </select>
+                </label>
+              </div>
               <form onSubmit={submit}>
                 <textarea
                   ref={input}
@@ -406,8 +439,12 @@ export function Ask({ videos, features, saved, toggle, notice }: Props) {
                 </button>
               </form>
               <small>
-                Check citations before relying on an answer. Changing the video
-                filter starts a new chat.
+                {features.vision
+                  ? 'Visual questions send selected frames to ' +
+                    features.vision +
+                    '.'
+                  : 'Visual questions return matching frames.'}{' '}
+                Check the cited evidence.
               </small>
             </div>
           )}

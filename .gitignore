@@ -8,4 +8,4 @@ node_modules/
 .env
 *.log
 *.gguf
-ReelKosha-V2-Demo.html
+ReelKosha-V*-Demo.html

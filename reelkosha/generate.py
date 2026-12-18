@@ -75,8 +75,7 @@ def request_generation(mode, payload):
                 "messages": messages,
                 "options": {"temperature": 0, "num_predict": 350},
             },
-            # The first request waits for Ollama to load and warm up the model.
-            timeout=httpx.Timeout(5.0, read=180.0),
+            timeout=90,
             trust_env=False,
         )
         response.raise_for_status()

@@ -13,5 +13,11 @@
     "id": "lists",
     "title": "List indexing and loop bounds",
     "duration": 35
+  },
+  {
+    "id": "charts",
+    "title": "A visual guide to model diagnostics",
+    "silent": true,
+    "duration": 30
   }
 ]

@@ -59,6 +59,8 @@ def run():
     with tempfile.TemporaryDirectory() as d:
         store = LocalIndex(Path(d) / "test.db", True)
         for v in json.loads((root / "samples/index.json").read_text()):
+            if v.get("silent"):
+                continue
             key = v["id"]
             store.create(key, v["title"], v["duration"], sample=True)
             store.complete(key, captions((root / f"samples/{key}.vtt").read_bytes(), v["duration"]))

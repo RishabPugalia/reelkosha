@@ -1,0 +1,89 @@
+[
+  {
+    "question": "Where is the confusion matrix displayed?",
+    "followup": false,
+    "retrieval": "visual",
+    "mode": "frames",
+    "notice": "Possible matches from the visual index. Open a screenshot to check it.",
+    "claims": [],
+    "sources": [
+      {
+        "start": 6.0,
+        "end": 12.0,
+        "label": "Confusion matrix",
+        "change": 28.3,
+        "ocr": "",
+        "diff": "",
+        "context": "",
+        "stage": "context",
+        "heading": "Confusion matrix",
+        "id": -2,
+        "frame": 1,
+        "frame_time": 6.0,
+        "video_id": "charts",
+        "title": "A visual guide to model diagnostics",
+        "source": "visual",
+        "text": "Confusion matrix",
+        "match": "Visual label"
+      }
+    ]
+  },
+  {
+    "question": "Show me the scatter plot.",
+    "followup": false,
+    "retrieval": "visual",
+    "mode": "frames",
+    "notice": "Possible matches from the visual index. Open a screenshot to check it.",
+    "claims": [],
+    "sources": [
+      {
+        "start": 18.0,
+        "end": 24.0,
+        "label": "Scatter plot",
+        "change": 21.6,
+        "ocr": "",
+        "diff": "",
+        "context": "",
+        "stage": "context",
+        "heading": "Scatter plot",
+        "id": -4,
+        "frame": 3,
+        "frame_time": 18.0,
+        "video_id": "charts",
+        "title": "A visual guide to model diagnostics",
+        "source": "visual",
+        "text": "Scatter plot",
+        "match": "Visual label"
+      }
+    ]
+  },
+  {
+    "question": "Where is the network diagram?",
+    "followup": false,
+    "retrieval": "visual",
+    "mode": "frames",
+    "notice": "Possible matches from the visual index. Open a screenshot to check it.",
+    "claims": [],
+    "sources": [
+      {
+        "start": 24.0,
+        "end": 30,
+        "label": "Network diagram",
+        "change": 9.7,
+        "ocr": "",
+        "diff": "",
+        "context": "",
+        "stage": "context",
+        "heading": "Network diagram",
+        "id": -5,
+        "frame": 4,
+        "frame_time": 24.0,
+        "video_id": "charts",
+        "title": "A visual guide to model diagnostics",
+        "source": "visual",
+        "text": "Network diagram",
+        "match": "Visual label"
+      }
+    ]
+  }
+]

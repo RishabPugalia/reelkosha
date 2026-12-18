@@ -38,11 +38,14 @@ def test_first_citation(client, question, video, stamp, stage):
 
 def test_playback_and_transcripts(client):
     videos = client.get("/api/library").json()["videos"]
-    assert len(videos) == 3
+    assert len(videos) == 4
     for v in videos:
         key = v["id"]
         cues = client.get(f"/api/videos/{key}/moments").json()
-        assert len(cues) == 5 and cues[-1]["end"] == v["duration"]
+        if key == "charts":
+            assert not cues and v["frames"] == 5
+        else:
+            assert len(cues) == 5 and cues[-1]["end"] == v["duration"]
         assert client.get(f"/api/videos/{key}/poster?at=7").headers["content-type"] == "image/jpeg"
         r = client.get(f"/api/videos/{key}/play", headers={"Range": "bytes=75-1023"})
         assert r.status_code == 206

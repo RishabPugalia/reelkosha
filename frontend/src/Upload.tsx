@@ -51,7 +51,7 @@ export default function Upload({
   done: () => void
 }) {
   const [file, setFile] = useState<File>()
-  const [method, setMethod] = useState(features.speech ? 'speech' : 'captions')
+  const [method, setMethod] = useState(features.speech ? 'speech' : 'visual')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [drag, setDrag] = useState(false)
@@ -127,6 +127,9 @@ export default function Upload({
             value={method}
             onChange={(e) => setMethod(e.target.value)}
           >
+            <option value="visual">
+              Visual scenes only (works without audio)
+            </option>
             <option value="speech" disabled={!features.speech}>
               Automatic transcription
               {!features.speech ? ' (not installed)' : ''}
@@ -137,6 +140,12 @@ export default function Upload({
             </option>
           </select>
         </label>
+        <small>
+          All videos get visual chapters.{' '}
+          {features.clip
+            ? 'CLIP will also index images for visual search.'
+            : 'Install CLIP for natural language image search.'}
+        </small>
         {method === 'captions' && (
           <input name="subtitle" type="file" accept=".vtt,.srt" required />
         )}
@@ -149,7 +158,7 @@ export default function Upload({
         {method !== 'screen' && features.ocr && (
           <label className="check">
             <input name="screen" type="checkbox" value="true" /> Also read
-            on-screen text every 3 seconds
+            on-screen text and compare code changes
           </label>
         )}
         {method === 'screen' && (

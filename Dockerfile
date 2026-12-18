@@ -19,4 +19,4 @@ COPY samples ./samples
 COPY tools ./tools
 USER rk
 EXPOSE 8741
-CMD ["sh","-c","python -m reelkosha.models && exec python -m uvicorn reelkosha.app:app --host 0.0.0.0 --port 8741"]
+CMD ["sh","-c","python -m reelkosha.models && python -m reelkosha.clip && exec python -m uvicorn reelkosha.app:app --host 0.0.0.0 --port 8741"]

@@ -1,5 +1,5 @@
 import { demo, sampleData } from './demo'
-export type Source = 'screen' | 'speech' | 'captions'
+export type Source = 'screen' | 'speech' | 'captions' | 'visual'
 export type Features = {
   speech: boolean
   ocr: boolean
@@ -7,12 +7,16 @@ export type Features = {
   retrieval?: string
   llm?: string
   database?: string
+  clip?: boolean
+  vision?: string
 }
 export type Video = {
   id: string
   title: string
   duration: number
   count: number
+  frames?: number
+  indexing_frames?: boolean
   sample: number
   note: string
   status: 'queued' | 'ready' | 'indexing' | 'failed'
@@ -25,10 +29,31 @@ export type Cue = {
   end: number
   text: string
   source: Source
+  frame?: number
+  frame_time?: number
   stage: 'error' | 'fix' | 'rerun' | 'context'
   related_to?: number
 }
 export type Hit = Cue & { title: string }
+export type Scene = Hit & {
+  frame: number
+  frame_time: number
+  label: string
+  heading: string
+  context: string
+  ocr: string
+  diff: string
+  change: number | null
+  match?: string
+}
+export const frameURL = (id: string, n: number) =>
+  demo
+    ? demo.media[id + '-frame-' + n]
+    : '/api/videos/' + encodeURIComponent(id) + '/frames/' + n
+export const thumbnail = (h: Hit) =>
+  h.frame === undefined
+    ? media(h.video_id, 'poster', h.start)
+    : frameURL(h.video_id, h.frame)
 export type Selection = {
   id: string
   time: number
@@ -49,6 +74,7 @@ export const media = (key: string, asset = 'play', at?: number) => {
   )
 }
 export const sourceNames = {
+  visual: 'Scene',
   screen: 'Screen text',
   speech: 'Speech',
   captions: 'Captions',

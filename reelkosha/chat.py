@@ -17,6 +17,7 @@ from .search import query_parts, words
 
 class Ask(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    visual: bool | None = None
     question: str = Field(min_length=1, max_length=300)
     video: str = Field(default="", max_length=64)
     session: str = Field(default="", max_length=64)

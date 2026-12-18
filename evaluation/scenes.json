@@ -1,0 +1,78 @@
+{
+  "dataset": "Silent synthetic five-slide development clip, 30 seconds. Not a real-world accuracy estimate.",
+  "model": "clip-q8-6b7c523703ae",
+  "starts_s": [
+    0.0,
+    6.0,
+    12.0,
+    18.0,
+    24.0
+  ],
+  "queries": 10,
+  "first_hit": {
+    "image_only": 5,
+    "combined": 9
+  },
+  "results": [
+    {
+      "query": "line chart",
+      "expected": 0,
+      "image_only": 6.0,
+      "combined": 0.0
+    },
+    {
+      "query": "confusion matrix",
+      "expected": 6,
+      "image_only": 6.0,
+      "combined": 6.0
+    },
+    {
+      "query": "bar chart",
+      "expected": 12,
+      "image_only": 6.0,
+      "combined": 12.0
+    },
+    {
+      "query": "scatter plot",
+      "expected": 18,
+      "image_only": 6.0,
+      "combined": 18.0
+    },
+    {
+      "query": "network diagram",
+      "expected": 24,
+      "image_only": 24.0,
+      "combined": 24.0
+    },
+    {
+      "query": "two diverging curves",
+      "expected": 0,
+      "image_only": 0.0,
+      "combined": 0.0
+    },
+    {
+      "query": "blue purple grid of numbers",
+      "expected": 6,
+      "image_only": 6.0,
+      "combined": 6.0
+    },
+    {
+      "query": "columns of different heights",
+      "expected": 12,
+      "image_only": 18.0,
+      "combined": 18.0
+    },
+    {
+      "query": "many small colored dots",
+      "expected": 18,
+      "image_only": 24.0,
+      "combined": 18.0
+    },
+    {
+      "query": "connected circles",
+      "expected": 24,
+      "image_only": 24.0,
+      "combined": 24.0
+    }
+  ]
+}

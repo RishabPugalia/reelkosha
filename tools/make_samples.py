@@ -305,4 +305,12 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         records = [render(Path(folder), item) for item in LESSONS]
+        records.append(
+            {
+                "id": "charts",
+                "title": "A visual guide to model diagnostics",
+                "duration": 30,
+                "silent": True,
+            }
+        )
         (OUT / "index.json").write_text(json.dumps(records, indent=2))

@@ -66,10 +66,14 @@ def probe(path: Path, poster: Path):
 @lru_cache(maxsize=1)
 def speech_model():
     from faster_whisper import WhisperModel
+    import onnxruntime as ort
+
+    ort.disable_telemetry_events()
 
     return WhisperModel(
         os.getenv("REELKOSHA_MODEL", "tiny.en"),
         device="cpu",
+        local_files_only=os.getenv("HF_HUB_OFFLINE", "").lower() in {"1", "true", "yes"},
         compute_type="int8",
         cpu_threads=min(4, os.cpu_count() or 1),
     )
@@ -86,6 +90,23 @@ def transcribe(path: Path, duration: float, progress):
             cues.append(Cue(max(0.0, start), end, segment.text.strip(), "speech"))
             progress(f"Transcribing audio · {round(100 * end / duration)}%")
     return cues
+
+
+def ocr_frame(image):
+    buf = BytesIO()
+    image.save(buf, format="PNG")
+    result = subprocess.run(
+        ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6"],
+        input=buf.getvalue(),
+        capture_output=True,
+        check=True,
+        timeout=30,
+    )
+    return "\n".join(
+        line.strip()
+        for line in result.stdout.decode("utf-8", "replace").splitlines()
+        if line.strip()
+    )[:1800]
 
 
 def scan_screen(path: Path, duration: float, progress, interval=3):
@@ -105,16 +126,7 @@ def scan_screen(path: Path, duration: float, progress, interval=3):
             mark += interval
             image = frame.to_image()
             image.thumbnail((1600, 1000))
-            buf = BytesIO()
-            image.save(buf, format="PNG")
-            result = subprocess.run(
-                ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6"],
-                input=buf.getvalue(),
-                capture_output=True,
-                check=True,
-                timeout=30,
-            )
-            text = " ".join(result.stdout.decode("utf-8", "replace").split())[:1800]
+            text = " ".join(ocr_frame(image).split())
             if len(text) < 3:
                 continue
             end = min(duration, start + interval)
@@ -129,7 +141,28 @@ def scan_screen(path: Path, duration: float, progress, interval=3):
     return cues
 
 
-def index_upload(store, key, path, duration, sidecar, use_screen):
+def reindex_visual(store, key, path, duration):
+    from . import scenes
+    import logging
+
+    try:
+        cues = [Cue(r["start"], r["end"], r["text"], r["source"]) for r in store.moments(key)]
+        frames = scenes.detect(
+            path,
+            duration,
+            cues,
+            lambda _: None,
+            ocr_frame if any(c.source == "screen" for c in cues) else None,
+        )
+        if store.video(key):
+            scenes.commit(store, key, frames)
+    except Exception:
+        logging.getLogger(__name__).exception("Could not upgrade visual index for %s", key)
+
+
+def index_upload(store, key, path, duration, sidecar, use_screen, visual_only=False):
+    from . import scenes
+
     def progress(note):
         store.state(key, "indexing", note)
 
@@ -138,22 +171,37 @@ def index_upload(store, key, path, duration, sidecar, use_screen):
         if sidecar is not None:
             cues = captions(sidecar, duration)
         else:
-            if use_screen != "only":
+            if use_screen != "only" and not visual_only:
                 progress("Loading the speech model")
                 try:
                     cues = transcribe(path, duration, progress)
                 except Exception:
-                    if not use_screen:
-                        raise
-                    notes.append("Speech recognition failed. Only screen text was indexed.")
+                    notes.append(
+                        "Speech recognition failed. Check the model cache or use captions."
+                    )
         if use_screen:
             try:
                 cues += scan_screen(path, duration, progress)
             except Exception:
-                if not cues:
-                    raise
                 notes.append("Screen text could not be indexed.")
-        store.complete(key, cues, " ".join(notes))
+        try:
+            frames = scenes.detect(
+                path, duration, cues, progress, ocr_frame if use_screen else None
+            )
+            scenes.commit(store, key, frames)
+        except Exception:
+            if not cues:
+                raise
+            import logging
+
+            logging.getLogger(__name__).exception("Visual indexing failed for %s", key)
+            notes.append("Unable to extract visual scenes. Text search is still available.")
+        if cues:
+            store.complete(key, cues, " ".join(notes))
+        else:
+            if not visual_only:
+                notes.append("Only visual scenes are available.")
+            store.state(key, "ready", " ".join(notes))
     except ValueError as exc:
         store.state(key, "failed", str(exc)[:250])
     except Exception:

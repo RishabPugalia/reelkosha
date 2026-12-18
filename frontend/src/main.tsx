@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Search,
+  ScanSearch,
   MessagesSquare,
   Library,
   Bookmark,
@@ -30,6 +31,7 @@ import {
   media,
   Selection,
   sourceNames,
+  thumbnail,
   stored,
   Video,
 } from './api'
@@ -39,7 +41,14 @@ import { demo, logo } from './demo'
 import './style.css'
 import { Ask } from './Ask'
 
-const pages = { Ask: MessagesSquare, Search, Library, Saved: Bookmark }
+import Scenes from './Scenes'
+const pages = {
+  Scenes: ScanSearch,
+  Ask: MessagesSquare,
+  Search,
+  Library,
+  Saved: Bookmark,
+}
 type Page = keyof typeof pages
 const roles = {
   error: ['Error', TriangleAlert],
@@ -75,7 +84,7 @@ function mark(text: string, query: string) {
 }
 
 function App() {
-  const [page, setPage] = useState<Page>(direct ? 'Library' : 'Ask')
+  const [page, setPage] = useState<Page>(direct ? 'Library' : 'Scenes')
   const [videos, setVideos] = useState<Video[]>([])
   const [features, setFeatures] = useState<Features>({
     speech: false,
@@ -104,7 +113,9 @@ function App() {
     (v) => v.id === selection?.id && v.status === 'ready',
   )
   const readyVideos = videos.filter((v) => v.status === 'ready')
-  const indexing = videos.some((v) => ['queued', 'indexing'].includes(v.status))
+  const indexing = videos.some(
+    (v) => v.indexing_frames || ['queued', 'indexing'].includes(v.status),
+  )
   const list =
     page === 'Saved'
       ? saved.filter((h) => readyVideos.some((v) => v.id === h.video_id))
@@ -302,7 +313,7 @@ function App() {
     <>
       <header>
         <div className="shell top">
-          <button className="logo" onClick={() => navigate('Search')}>
+          <button className="logo" onClick={() => navigate('Scenes')}>
             <img src={logo} alt="" />
             ReelKosha
           </button>
@@ -346,7 +357,17 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        {page === 'Ask' ? (
+        {page === 'Scenes' ? (
+          ready ? (
+            <Scenes
+              videos={readyVideos}
+              features={features}
+              saved={saved}
+              toggle={toggle}
+              notice={notice}
+            />
+          ) : null
+        ) : page === 'Ask' ? (
           ready ? (
             <Ask
               videos={readyVideos}
@@ -436,7 +457,7 @@ function App() {
             <LoaderCircle className="spin" />
             Loading videos…
           </div>
-        ) : page === 'Ask' ? null : (
+        ) : page === 'Ask' || page === 'Scenes' ? null : (
           <div className={'workspace ' + (!current ? 'solo' : '')}>
             <section className="list">
               {isLibrary ? (
@@ -467,17 +488,22 @@ function App() {
                           <p>
                             {v.status === 'ready'
                               ? (v.sample ? 'Sample · ' : '') +
-                                v.count +
-                                ' moments · ' +
-                                v.sources
-                                  ?.split(',')
-                                  .map(
-                                    (k) =>
-                                      sourceNames[
-                                        k as keyof typeof sourceNames
-                                      ],
-                                  )
-                                  .join(' + ')
+                                (v.frames || 0) +
+                                ' scenes' +
+                                (v.count
+                                  ? ' · ' +
+                                    v.count +
+                                    ' moments · ' +
+                                    v.sources
+                                      ?.split(',')
+                                      .map(
+                                        (k) =>
+                                          sourceNames[
+                                            k as keyof typeof sourceNames
+                                          ],
+                                      )
+                                      .join(' + ')
+                                  : '')
                               : v.status === 'failed'
                                 ? 'Indexing failed'
                                 : 'Indexing…'}
@@ -556,10 +582,7 @@ function App() {
                           onClick={() => choose(h.video_id, h.start, h.id)}
                         >
                           <div className="thumb">
-                            <img
-                              alt=""
-                              src={media(h.video_id, 'poster', h.start)}
-                            />
+                            <img alt="" src={thumbnail(h)} />
                             <time>
                               <Play fill="white" />
                               {clock(h.start)}
@@ -571,7 +594,7 @@ function App() {
                             <div className="meta">
                               <b className={h.stage}>
                                 <Icon />
-                                {role}
+                                {h.source === 'visual' ? 'Frame' : role}
                               </b>
                               <span>·</span>
                               {sourceNames[h.source]}
@@ -678,9 +701,12 @@ function App() {
         <Modal title="Quick guide" close={() => setDialog(null)}>
           <div className="guide">
             <p>
-              Use Ask for cited answers. Switch to Search to browse individual
-              matches. Press <kbd>/</kbd> to focus search. Choose a result to
-              play from its timestamp.
+              Scenes lets you search images, inspect a screenshot or compare two
+              consecutive frames. Try “confusion matrix” in the silent
+              diagnostics clip. Visual labels are estimates. Use Ask for cited
+              answers. Switch to Search to browse individual matches. Press{' '}
+              <kbd>/</kbd> to focus search. Choose a result to play from its
+              timestamp.
             </p>
             <p>
               Try one of these searches across the three sample Python lessons.
@@ -704,13 +730,14 @@ function App() {
             </p>
             {demo ? (
               <p>
-                This offline demo searches three captioned videos. The full
-                project includes uploads, automatic speech recognition, and
-                screen text indexing.
+                This offline demo searches stored labels, captions and screen
+                text across four videos. The full project includes uploads,
+                automatic speech recognition, and screen text indexing.
               </p>
             ) : (
               <p>
-                Your videos stay on this computer. Copied links work while this
+                Videos are stored locally. If you configure a remote model it
+                may receive images and excerpts. Copied links work while this
                 local app is running. Bookmarks live in this browser.
               </p>
             )}
